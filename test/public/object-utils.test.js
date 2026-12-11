@@ -63,11 +63,53 @@ describe("object-utils", () => {
         }
     });
 
+    it("should not use inherited properties", async () => {
+        try {
+            for (const path of ["toString.call", "hasOwnProperty.call", "variables.toString.call"]) {
+                const query = { variables: { file: null } };
+
+                throws(() => deepSet(query, path, "BADFOOD"), {
+                    name: "BadRequestError",
+                    message: `The path "${path}" was not found in the GraphQL query.`,
+                    status: 400,
+                });
+            }
+
+            strictEqual(Object.prototype.hasOwnProperty.call(Object.prototype.toString, "call"), false);
+            strictEqual(Object.prototype.hasOwnProperty.call(Object.prototype.hasOwnProperty, "call"), false);
+            strictEqual(Object.prototype.toString.call([]), "[object Array]");
+        } finally {
+            // Restore the shared functions, so that mocha can report a failure of this test.
+            delete Object.prototype.toString.call;
+            delete Object.prototype.hasOwnProperty.call;
+        }
+    });
+
     it("should set deep path", async () => {
         const query = { bla: {} };
 
         deepSet(query, "bla.foo", "OKAY");
 
         strictEqual(query.bla.foo, "OKAY");
+    });
+
+    it("should set file paths of the GraphQL multipart request spec", async () => {
+        const query = { variables: { file: null, files: [null] } };
+
+        deepSet(query, "variables.file", "FILE");
+        deepSet(query, "variables.files.0", "FILES_0");
+
+        strictEqual(query.variables.file, "FILE");
+        strictEqual(query.variables.files[0], "FILES_0");
+    });
+
+    it("should set file paths of a batched GraphQL multipart request", async () => {
+        const batch = [{ variables: { file: null } }, { variables: { file: null } }];
+
+        deepSet(batch, "0.variables.file", "FILE_0");
+        deepSet(batch, "1.variables.file", "FILE_1");
+
+        strictEqual(batch[0].variables.file, "FILE_0");
+        strictEqual(batch[1].variables.file, "FILE_1");
     });
 });
