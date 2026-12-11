@@ -21,6 +21,9 @@ function deepSet(object, path, value) {
         if (!prop) throw new HttpError(400, `Invalid object path "${path}".`);
         if (prop === "__proto__" || prop === "constructor")
             throw new HttpError(400, `Detected GraphQL query with path "${path}" as a hacker attack.`);
+        // Use only own properties. Inherited properties are shared by all objects.
+        if (!Object.prototype.hasOwnProperty.call(object, prop))
+            throw new HttpError(400, `The path "${path}" was not found in the GraphQL query.`);
         object = object[prop];
         if (!object) throw new HttpError(400, `The path "${path}" was not found in the GraphQL query.`);
     }
