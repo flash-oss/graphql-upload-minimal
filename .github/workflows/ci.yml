@@ -2,19 +2,27 @@ name: CI
 on: [push, pull_request]
 jobs:
   test:
-    name: Node v${{ matrix.node }} and ${{ matrix.os }}
+    name: Node v${{ matrix.node }}, graphql v${{ matrix.graphql }}, and ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
         node: ["22", "24"]
+        graphql: ["16", "17"]
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js v${{ matrix.node }}
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-      - name: npm install and test
-        run: |
-          npm install
-          npm test
+      - name: npm install
+        run: npm install
+      - name: Force install of graphql v${{ matrix.graphql }}
+        if: matrix.graphql != '17'
+        run: npm install --no-save graphql@${{ matrix.graphql }}
+      - name: Check installed graphql version
+        env:
+          GRAPHQL_VERSION: ${{ matrix.graphql }}
+        run: node -e "const v = require('graphql').version; console.log('graphql', v); if (v.split('.')[0] !== process.env.GRAPHQL_VERSION) process.exit(1)"
+      - name: npm test
+        run: npm test
