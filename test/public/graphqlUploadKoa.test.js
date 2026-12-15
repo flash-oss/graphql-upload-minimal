@@ -1,7 +1,6 @@
-const { deepStrictEqual, ok, strictEqual } = require("assert");
-const FormData = require("form-data");
+const { deepStrictEqual, ok, strictEqual } = require("node:assert");
+const { describe, it } = require("node:test");
 const Koa = require("koa");
-const fetch = require("node-fetch");
 const { graphqlUploadKoa, processRequest } = require("../..");
 const listen = require("../listen");
 
@@ -14,7 +13,7 @@ describe("graphqlUploadKoa", () => {
                 async processRequest() {
                     processRequestRan = true;
                 },
-            })
+            }),
         );
 
         const { port, close } = await listen(app);
@@ -42,7 +41,7 @@ describe("graphqlUploadKoa", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -65,7 +64,7 @@ describe("graphqlUploadKoa", () => {
                         processRequestRan = true;
                         return processRequest(...args);
                     },
-                })
+                }),
             )
             .use(async (ctx, next) => {
                 ctxRequestBody = ctx.request.body;
@@ -79,7 +78,7 @@ describe("graphqlUploadKoa", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -114,7 +113,7 @@ describe("graphqlUploadKoa", () => {
                         request.resume();
                         throw error;
                     },
-                })
+                }),
             );
 
         const { port, close } = await listen(app);
@@ -124,7 +123,7 @@ describe("graphqlUploadKoa", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -163,7 +162,7 @@ describe("graphqlUploadKoa", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 

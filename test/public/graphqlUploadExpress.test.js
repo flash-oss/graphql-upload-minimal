@@ -1,8 +1,7 @@
-const { deepStrictEqual, ok, strictEqual } = require("assert");
+const { deepStrictEqual, ok, strictEqual } = require("node:assert");
+const { describe, it } = require("node:test");
 const express = require("express");
-const FormData = require("form-data");
 const HttpError = require("../../public/HttpError");
-const fetch = require("node-fetch");
 const { graphqlUploadExpress, processRequest } = require("../..");
 const listen = require("../listen");
 
@@ -15,7 +14,7 @@ describe("graphqlUploadExpress", () => {
                 async processRequest() {
                     processRequestRan = true;
                 },
-            })
+            }),
         );
 
         const { port, close } = await listen(app);
@@ -45,7 +44,7 @@ describe("graphqlUploadExpress", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -68,7 +67,7 @@ describe("graphqlUploadExpress", () => {
                         processRequestRan = true;
                         return processRequest(...args);
                     },
-                })
+                }),
             )
             .use((request, response, next) => {
                 requestBody = request.body;
@@ -82,7 +81,7 @@ describe("graphqlUploadExpress", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -107,7 +106,7 @@ describe("graphqlUploadExpress", () => {
                         request.resume();
                         throw error;
                     },
-                })
+                }),
             )
             .use((error, request, response, next) => {
                 expressError = error;
@@ -127,7 +126,7 @@ describe("graphqlUploadExpress", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 
@@ -165,7 +164,7 @@ describe("graphqlUploadExpress", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             await fetch(`http://localhost:${port}`, { method: "POST", body });
 

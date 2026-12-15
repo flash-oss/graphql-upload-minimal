@@ -1,9 +1,10 @@
 "use strict";
 
-const { ok, strictEqual, rejects } = require("assert");
-const { Readable } = require("stream");
-const FormData = require("form-data");
+const { ok, strictEqual, rejects } = require("node:assert");
+const { describe, it } = require("node:test");
+const { getDefaultHighWaterMark, Readable } = require("node:stream");
 const { Upload, processRequest } = require("../..");
+const encodeFormData = require("../encodeFormData");
 const streamToString = require("../streamToString");
 
 describe("processRequest serverless", () => {
@@ -39,8 +40,8 @@ describe("processRequest serverless", () => {
             await rejects(
                 processRequest({ headers: { "content-type": "multipart/form-data;" } }, {}, { environment: "gcf" }),
                 badRequest(
-                    "GCF req.rawBody is missing. See docs: https://cloud.google.com/functions/docs/writing/http#multipart_data"
-                )
+                    "GCF req.rawBody is missing. See docs: https://cloud.google.com/functions/docs/writing/http#multipart_data",
+                ),
             );
             await rejects(
                 processRequest(
@@ -49,11 +50,11 @@ describe("processRequest serverless", () => {
                         rawBody: null,
                     },
                     {},
-                    { environment: "gcf" }
+                    { environment: "gcf" },
                 ),
                 badRequest(
-                    "GCF req.rawBody is missing. See docs: https://cloud.google.com/functions/docs/writing/http#multipart_data"
-                )
+                    "GCF req.rawBody is missing. See docs: https://cloud.google.com/functions/docs/writing/http#multipart_data",
+                ),
             );
         });
 
@@ -69,11 +70,11 @@ describe("processRequest serverless", () => {
                 processRequest(
                     { req: { headers: { "content-type": "multipart/form-data;" } } },
                     {},
-                    { environment: "azure" }
+                    { environment: "azure" },
                 ),
                 badRequest(
-                    "Azure Function req.body is missing. See this page for more info: https://docs.microsoft.com/en-us/azure/azure-functions/functions-reference-node"
-                )
+                    "Azure Function req.body is missing. See this page for more info: https://docs.microsoft.com/en-us/azure/azure-functions/functions-reference-node",
+                ),
             );
             await rejects(
                 processRequest(
@@ -84,11 +85,11 @@ describe("processRequest serverless", () => {
                         },
                     },
                     {},
-                    { environment: "azure" }
+                    { environment: "azure" },
                 ),
                 badRequest(
-                    "Azure Function req.body is missing. See this page for more info: https://docs.microsoft.com/en-us/azure/azure-functions/functions-reference-node"
-                )
+                    "Azure Function req.body is missing. See this page for more info: https://docs.microsoft.com/en-us/azure/azure-functions/functions-reference-node",
+                ),
             );
         });
 
@@ -105,8 +106,8 @@ describe("processRequest serverless", () => {
                     environment: "lambda",
                 }),
                 badRequest(
-                    "AWS Lambda req.body is missing. See these screenshots how to set it up: https://github.com/myshenin/aws-lambda-multipart-parser/blob/98ed57e55cf66b2053cf6c27df37a9243a07826a/README.md"
-                )
+                    "AWS Lambda req.body is missing. See these screenshots how to set it up: https://github.com/myshenin/aws-lambda-multipart-parser/blob/98ed57e55cf66b2053cf6c27df37a9243a07826a/README.md",
+                ),
             );
             await rejects(
                 processRequest(
@@ -115,11 +116,11 @@ describe("processRequest serverless", () => {
                         rawBody: null,
                     },
                     null,
-                    { environment: "lambda" }
+                    { environment: "lambda" },
                 ),
                 badRequest(
-                    "AWS Lambda req.body is missing. See these screenshots how to set it up: https://github.com/myshenin/aws-lambda-multipart-parser/blob/98ed57e55cf66b2053cf6c27df37a9243a07826a/README.md"
-                )
+                    "AWS Lambda req.body is missing. See these screenshots how to set it up: https://github.com/myshenin/aws-lambda-multipart-parser/blob/98ed57e55cf66b2053cf6c27df37a9243a07826a/README.md",
+                ),
             );
         });
 
@@ -134,8 +135,8 @@ describe("processRequest serverless", () => {
             await rejects(
                 processRequest({ headers: { "content-type": "multipart/form-data;" } }),
                 badRequest(
-                    "The request doesn't look like a ReadableStream. Tip: use `environment` option to enable serverless functions support."
-                )
+                    "The request doesn't look like a ReadableStream. Tip: use `environment` option to enable serverless functions support.",
+                ),
             );
             await rejects(
                 processRequest({
@@ -143,8 +144,8 @@ describe("processRequest serverless", () => {
                     rawBody: null,
                 }),
                 badRequest(
-                    "The request doesn't look like a ReadableStream. Tip: use `environment` option to enable serverless functions support."
-                )
+                    "The request doesn't look like a ReadableStream. Tip: use `environment` option to enable serverless functions support.",
+                ),
             );
         });
     });
@@ -155,12 +156,13 @@ describe("processRequest serverless", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             // Create a fake Lambda event
+            const encoded = await encodeFormData(body);
             const event = {
-                body: body.getBuffer().toString(),
-                headers: body.getHeaders(),
+                body: encoded.body.toString(),
+                headers: encoded.headers,
             };
 
             const operation = await processRequest(event, null, {
@@ -179,7 +181,7 @@ describe("processRequest serverless", () => {
 
             ok(stream instanceof Readable);
             strictEqual(stream.readableEncoding, null);
-            strictEqual(stream.readableHighWaterMark, 65536);
+            strictEqual(stream.readableHighWaterMark, getDefaultHighWaterMark(false));
             strictEqual(await streamToString(stream), "a");
         });
 
@@ -188,12 +190,13 @@ describe("processRequest serverless", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             // Create a fake request
+            const encoded = await encodeFormData(body);
             const event = {
-                rawBody: body.getBuffer(),
-                headers: body.getHeaders(),
+                rawBody: encoded.body,
+                headers: encoded.headers,
             };
 
             const operation = await processRequest(event, null, {
@@ -212,7 +215,7 @@ describe("processRequest serverless", () => {
 
             ok(stream instanceof Readable);
             strictEqual(stream.readableEncoding, null);
-            strictEqual(stream.readableHighWaterMark, 65536);
+            strictEqual(stream.readableHighWaterMark, getDefaultHighWaterMark(false));
             strictEqual(await streamToString(stream), "a");
         });
 
@@ -221,12 +224,13 @@ describe("processRequest serverless", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             // Create a fake request
+            const encoded = await encodeFormData(body);
             const req = {
-                body: body.getBuffer(),
-                headers: body.getHeaders(),
+                body: encoded.body,
+                headers: encoded.headers,
             };
             const context = { req };
 
@@ -246,7 +250,7 @@ describe("processRequest serverless", () => {
 
             ok(stream instanceof Readable);
             strictEqual(stream.readableEncoding, null);
-            strictEqual(stream.readableHighWaterMark, 65536);
+            strictEqual(stream.readableHighWaterMark, getDefaultHighWaterMark(false));
             strictEqual(await streamToString(stream), "a");
         });
 
@@ -255,12 +259,13 @@ describe("processRequest serverless", () => {
 
             body.append("operations", JSON.stringify({ variables: { file: null } }));
             body.append("map", JSON.stringify({ 1: ["variables.file"] }));
-            body.append("1", "a", { filename: "a.txt" });
+            body.append("1", new Blob(["a"], { type: "text/plain" }), "a.txt");
 
             // Create a fake request
+            const encoded = await encodeFormData(body);
             const req = {
-                body: body.getBuffer(),
-                headers: body.getHeaders(),
+                body: encoded.body,
+                headers: encoded.headers,
             };
             const context = {};
 
@@ -280,7 +285,7 @@ describe("processRequest serverless", () => {
 
             ok(stream instanceof Readable);
             strictEqual(stream.readableEncoding, null);
-            strictEqual(stream.readableHighWaterMark, 65536);
+            strictEqual(stream.readableHighWaterMark, getDefaultHighWaterMark(false));
             strictEqual(await streamToString(stream), "a");
         });
     });

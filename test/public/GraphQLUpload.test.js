@@ -1,4 +1,5 @@
-const { doesNotThrow, throws } = require("assert");
+const { doesNotThrow, throws } = require("node:assert");
+const { describe, it } = require("node:test");
 const { parseValue } = require("graphql");
 const { GraphQLUpload, Upload } = require("../..");
 
@@ -17,7 +18,7 @@ describe("GraphQLUpload", () => {
             {
                 name: "GraphQLError",
                 message: "Upload value invalid.",
-            }
+            },
         );
     });
 
@@ -31,7 +32,7 @@ describe("GraphQLUpload", () => {
                 name: "GraphQLError",
                 message: "Upload literal unsupported.",
                 locations: [{ line: 1, column: 1 }],
-            }
+            },
         );
     });
 
@@ -44,7 +45,7 @@ describe("GraphQLUpload", () => {
             {
                 name: "GraphQLError",
                 message: "Upload serialization unsupported.",
-            }
+            },
         );
     });
 });

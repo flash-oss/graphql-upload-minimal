@@ -1,6 +1,6 @@
-import type { IncomingMessage, ServerResponse } from "http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { GraphQLScalarType } from "graphql";
-import type { ReadStream } from "fs";
+import type { ReadStream } from "node:fs";
 
 import type { RequestHandler } from "express";
 import type { DefaultContext, DefaultState, Middleware } from "koa";
@@ -21,7 +21,7 @@ export interface GraphQLOperation {
 export function processRequest(
   request: IncomingMessage,
   response: ServerResponse,
-  uploadOptions?: UploadOptions
+  uploadOptions?: UploadOptions,
 ): Promise<GraphQLOperation | GraphQLOperation[]>;
 
 export const GraphQLUpload: GraphQLScalarType;
@@ -39,11 +39,8 @@ export class Upload {
   file?: FileUpload;
 }
 
-export function graphqlUploadExpress(
-  uploadOptions?: UploadOptions
-): RequestHandler;
+export function graphqlUploadExpress(uploadOptions?: UploadOptions): RequestHandler;
 
-export function graphqlUploadKoa<
-  StateT = DefaultState,
-  ContextT = DefaultContext
->(uploadOptions?: UploadOptions): Middleware<StateT, ContextT>;
+export function graphqlUploadKoa<StateT = DefaultState, ContextT = DefaultContext>(
+  uploadOptions?: UploadOptions,
+): Middleware<StateT, ContextT>;

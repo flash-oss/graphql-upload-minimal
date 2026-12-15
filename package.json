@@ -2,32 +2,32 @@
   "name": "graphql-upload-minimal",
   "version": "1.7.0",
   "description": "Minimalistic and developer friendly middleware and an Upload scalar to add support for GraphQL multipart requests (file uploads via queries and mutations) to various Node.js GraphQL servers.",
+  "keywords": [
+    "apollo",
+    "esm",
+    "express",
+    "file",
+    "graphql",
+    "koa",
+    "mjs",
+    "multipart",
+    "server",
+    "upload"
+  ],
+  "homepage": "https://github.com/flash-oss/graphql-upload-minimal#readme",
+  "bugs": "https://github.com/flash-oss/graphql-upload-minimal/issues",
   "license": "MIT",
-  "types": "./public/index.d.ts",
   "author": {
     "name": "Jayden Seric",
     "email": "me@jaydenseric.com",
     "url": "https://jaydenseric.com"
   },
   "repository": "github:flash-oss/graphql-upload-minimal",
-  "homepage": "https://github.com/flash-oss/graphql-upload-minimal#readme",
-  "bugs": "https://github.com/flash-oss/graphql-upload-minimal/issues",
-  "keywords": [
-    "graphql",
-    "upload",
-    "file",
-    "multipart",
-    "server",
-    "koa",
-    "express",
-    "apollo",
-    "esm",
-    "mjs"
-  ],
   "files": [
     "public"
   ],
   "main": "public",
+  "types": "./public/index.d.ts",
   "exports": {
     ".": {
       "types": "./public/index.d.ts",
@@ -38,47 +38,29 @@
     "./package": "./package.json",
     "./package.json": "./package.json"
   },
-  "engines": {
-    "node": ">=12"
-  },
-  "peerDependencies": {
-    "graphql": "0.13.1 - 17"
+  "scripts": {
+    "ci": "npm run lint && oxfmt --check && npm t",
+    "test": "node --test test/public/*.test.js",
+    "lint": "oxlint --deny-warnings",
+    "cov": "c8 npm test",
+    "prepublishOnly": "npm test",
+    "format": "oxfmt"
   },
   "dependencies": {
     "busboy": "^1.6.0"
   },
   "devDependencies": {
-    "eslint": "^7.1.0",
-    "express": "^4.17.1",
-    "form-data": "^3.0.0",
+    "c8": "^12.0.0",
+    "express": "^5.3.0",
     "graphql": "^17.1.0",
-    "koa": "^2.12.0",
-    "mocha": "^7.2.0",
-    "node-fetch": "^2.6.0",
-    "nyc": "^15.1.0",
-    "prettier": "^2.0.5"
+    "koa": "^3.3.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0"
   },
-  "scripts": {
-    "ci": "npm run lint && npm t",
-    "test": "mocha test --recursive",
-    "lint": "eslint .",
-    "cov": "nyc npm run test",
-    "prepublishOnly": "npm test"
+  "peerDependencies": {
+    "graphql": "0.13.1 - 17"
   },
-  "eslintConfig": {
-    "env": {
-      "node": true,
-      "mocha": true,
-      "es6": true
-    },
-    "extends": "eslint:recommended",
-    "globals": {
-      "Atomics": "readonly",
-      "SharedArrayBuffer": "readonly"
-    },
-    "parserOptions": {
-      "ecmaVersion": 11
-    },
-    "rules": {}
+  "engines": {
+    "node": ">=18"
   }
 }
