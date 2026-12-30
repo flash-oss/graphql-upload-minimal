@@ -326,7 +326,7 @@ module.exports = async function processRequest(
                 if (!upload.file) upload.reject(new HttpError(400, "File missing in the request."));
         });
 
-        parser.once("error", exit);
+        parser.on("error", exit);
 
         let released;
         /**
