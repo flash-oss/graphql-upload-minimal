@@ -1249,4 +1249,39 @@ describe("processRequest", () => {
             close();
         }
     });
+
+    it("`processRequest` with a maliciously malformed multipart request.", async () => {
+        let serverError;
+
+        const server = http.createServer(async (request, response) => {
+            try {
+                await rejects(processRequest(request, response), {
+                    name: "Error",
+                    message: "Malformed part header",
+                });
+            } catch (error) {
+                serverError = error;
+            } finally {
+                response.end();
+            }
+        });
+
+        const { port, close } = await listen(server);
+
+        try {
+            const boundary = "abcde";
+
+            await fetch(`http://localhost:${port}`, {
+                method: "POST",
+                headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
+                // The space before the header name makes busboy emit multiple `error` events:
+                // https://github.com/jaydenseric/graphql-upload/issues/311#issuecomment-1139513829
+                body: `--${boundary}\r\n Content-Disposition: form-data;`,
+            });
+
+            if (serverError) throw serverError;
+        } finally {
+            close();
+        }
+    });
 });
